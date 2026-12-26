@@ -201,7 +201,9 @@ export async function syncToGit(config, stagingDir, spinner, options = {}) {
     for (const entry of preserved) await writeSafeFile(gitDir, entry.path, entry.content);
 
     if (options.additive) {
-      if (stagedFiles.length) execFileSync('git', ['add', '--pathspec-from-file=-', '--pathspec-file-nul'], {
+      // -f: staging already holds only files the adapters chose. Without it, a
+      // tool's own .gitignore copied into staging fails the entire add.
+      if (stagedFiles.length) execFileSync('git', ['add', '-f', '--pathspec-from-file=-', '--pathspec-file-nul'], {
         cwd: gitDir, input: Buffer.from(stagedFiles.join('\0') + '\0'), stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000,
       });
     } else {

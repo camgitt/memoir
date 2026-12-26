@@ -217,6 +217,23 @@ console.log(`\n${BOLD}${CYAN}git sync${RESET}\n`);
   await syncToGit({ gitRepo: bare }, await staging({ 'handoffs/x.md': 'x' }), spinner, { additive: true });
   assert(tree().join(',') === 'a.txt,handoffs/x.md,session.json', 'additive push (snapshot) keeps every remote file and adds its own');
 
+  // Gemini CLI writes a .gitignore of `*` plus a few exceptions, and memoir
+  // backs that file up beside the files it ignores. One ignored path used to
+  // make `git add` reject the lot, so every plaintext backup failed.
+  const treeBefore = tree();
+  const ignored = {
+    'gemini-cli/.gitignore': '*\n!GEMINI.md\n!settings.json\n!.gitignore\n',
+    'gemini-cli/projects.json': '{}',
+    'gemini-cli/settings.json': '{}',
+    'gemini-cli/state.json': '{}',
+    'keep.md': 'k',
+  };
+  let ignoredError = null;
+  try { await syncToGit({ gitRepo: bare }, await staging(ignored), spinner, { additive: true }); }
+  catch (e) { ignoredError = e; }
+  assert(!ignoredError, 'additive push succeeds when a staged .gitignore ignores other staged files');
+  assert(tree().filter((f) => !treeBefore.includes(f)).join(',') === Object.keys(ignored).sort().join(','), 'it adds exactly the staged files, no more and no fewer');
+
   await syncToGit({ gitRepo: bare }, await staging({ 'b.txt': 'b' }), spinner, { preserve: ['session.json'] });
   assert(tree().join(',') === 'b.txt,session.json', 'mirror push replaces the tree but keeps preserved files');
 
