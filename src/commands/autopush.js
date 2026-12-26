@@ -60,7 +60,7 @@ export async function autopushCommand(options = {}) {
 
   // Detach a background push. Parent exits immediately so Claude isn't blocked.
   const memoirBin = process.argv[1]; // path to this same memoir CLI
-  const child = spawn(process.execPath, [memoirBin, 'push'], {
+  const child = spawn(process.execPath, [memoirBin, 'push', '--redact'], {
     detached: true,
     stdio: verbose ? 'inherit' : 'ignore',
     env: { ...process.env, MEMOIR_AUTOPUSH: '1' },

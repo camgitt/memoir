@@ -52,6 +52,20 @@ console.log(`\n${BOLD}${CYAN}scanStagedFiles${RESET}\n`);
   await fs.remove(dir);
 }
 
+// 2b. Memoir's own records are left out, not rewritten: a redacted twin with the
+// same id and timestamp could sync back over the original on the next push.
+{
+  const dir = await makeStaging();
+  const flagged = path.join(dir, 'memoir-memories', 'a'.repeat(64) + '.md');
+  const kept = path.join(dir, 'memoir-memories', 'b'.repeat(64) + '.md');
+  await fs.outputFile(flagged, 'token ' + SECRET);
+  await fs.outputFile(kept, CLEAN_TEXT);
+  await scanStagedFiles(dir, { redact: true });
+  assert(!(await fs.pathExists(flagged)), 'redact leaves a flagged memoir record out of the backup');
+  assert((await fs.readFile(kept, 'utf8')) === CLEAN_TEXT, 'redact keeps clean memoir records');
+  await fs.remove(dir);
+}
+
 // 3. Clean-only dir: no findings, no changes even with redact=true
 {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'memoir-scan-'));

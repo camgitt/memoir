@@ -109,7 +109,11 @@ export async function scanStagedFiles(dir, { redact = false } = {}) {
             findings.push({ file: fullPath, label: f.label, redacted: f.redacted });
           }
           if (redact && clean !== content) {
-            await fs.writeFile(fullPath, clean);
+            // A redacted memoir record would sync back over the original on
+            // the next push (same id and timestamp), so leave it out instead.
+            const isRecord = path.relative(dir, fullPath).split(path.sep)[0] === 'memoir-memories';
+            if (isRecord) await fs.remove(fullPath);
+            else await fs.writeFile(fullPath, clean);
           }
         }
       } catch {
@@ -391,8 +395,9 @@ export async function pushCommand(options = {}) {
         }
         // background autopush: silent, continue — never block the auto-backup
       }
-    } catch {
-      // Secret scan is best-effort — never let it break the push.
+    } catch (err) {
+      // Warning only: best-effort. Redacting: never upload what wasn't checked.
+      if (options.redact === true) throw err;
     }
 
     // Encrypt if enabled (or ask on first push if not configured)
